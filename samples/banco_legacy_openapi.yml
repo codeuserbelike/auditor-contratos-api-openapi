@@ -1,0 +1,318 @@
+openapi: 3.1.0
+info:
+  title: Banco Andino Digital — Legacy Core Banking API
+  version: 1.0.0-legacy
+  description: >
+    Especificación sintética vulnerable de demostración para auditoría estática
+    OWASP API Security Top 10 (2023). Todos los dominios (.example) y esquemas
+    son 100% ficticios.
+  contact:
+    name: Arquitectura de Seguridad — Banco Andino Digital
+    email: appsec@banco-andino.example
+
+servers:
+  - url: http://api.banco-andino.example/v1
+    description: Producción legado sin TLS obligatorio
+  - url: http://beta.api.banco-andino.example/v0
+    description: Entorno beta expuesto
+
+x-cors-policy:
+  allow-origin: "*"
+  allow-methods: "*"
+
+paths:
+  /accounts:
+    get:
+      summary: Listar cuentas bancarias del cliente
+      description: Devuelve todas las cuentas registradas sin paginación ni límites.
+      operationId: listAccountsLegacy
+      responses:
+        "200":
+          description: Lista completa de cuentas
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                default: "*"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountRecord"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerboseError"
+
+  /accounts/{account_id}:
+    get:
+      summary: Consultar detalle de cuenta bancaria
+      description: Recupera información de una cuenta usando su identificador directo.
+      operationId: getAccountByIdLegacy
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Detalle de cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountRecord"
+
+  /accounts/{account_id}/statements:
+    get:
+      summary: Listar movimientos de la cuenta
+      description: Historial completo de transacciones sin paginación ni rate-limit.
+      operationId: listStatementsLegacy
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Movimientos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransactionItem"
+
+  /transfers:
+    post:
+      summary: Crear transferencia interbancaria
+      description: Ejecuta una transferencia entre cuentas.
+      operationId: createTransferLegacy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source_account:
+                  type: string
+                destination_account:
+                  type: string
+                amount:
+                  type: number
+                concept:
+                  type: string
+      responses:
+        "201":
+          description: Transferencia creada
+
+  /transfers/{transfer_id}:
+    get:
+      summary: Consultar estado de transferencia
+      description: Consulta directa por identificador de transferencia.
+      operationId: getTransferLegacy
+      parameters:
+        - name: transfer_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Transferencia encontrada
+    delete:
+      summary: Cancelar transferencia
+      description: Anula una transferencia existente sin rol privilegiado declarado.
+      operationId: deleteTransferLegacy
+      parameters:
+        - name: transfer_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Transferencia cancelada
+
+  /customers/{id}/profile:
+    get:
+      summary: Consultar perfil de cliente
+      description: Devuelve el perfil del cliente por identificador.
+      operationId: getCustomerProfileLegacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Perfil completo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+    patch:
+      summary: Actualizar perfil de cliente
+      description: Permite modificar propiedades sin restringir campos adicionales.
+      operationId: patchCustomerProfileLegacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                email:
+                  type: string
+                address:
+                  type: string
+      responses:
+        "200":
+          description: Perfil actualizado
+
+  /admin/users:
+    get:
+      summary: Listar usuarios administrativos
+      description: Endpoint interno administrativo expuesto sin scope admin.
+      operationId: listAdminUsersLegacy
+      responses:
+        "200":
+          description: Lista de usuarios
+    delete:
+      summary: Eliminar usuario administrativo
+      description: Eliminación directa de cuenta administrativa sin autorización reforzada.
+      operationId: deleteAdminUserLegacy
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Usuario eliminado
+
+  /v0/accounts/export:
+    get:
+      summary: Exportar cuentas en versión legacy v0
+      description: Ruta antigua que aún responde en producción.
+      operationId: exportAccountsV0
+      deprecated: true
+      responses:
+        "200":
+          description: Archivo exportado
+
+  /beta/loans/simulate:
+    post:
+      summary: Simular crédito (beta)
+      description: Endpoint beta sin documentación de seguridad ni límites.
+      operationId: simulateLoanBeta
+      deprecated: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                requested_amount:
+                  type: number
+                term_months:
+                  type: integer
+      responses:
+        "200":
+          description: Simulación calculada
+
+  /debug/health-config:
+    get:
+      summary: Diagnóstico de configuración interna
+      description: Ruta de depuración olvidada con salida verbosa.
+      operationId: debugConfigLegacy
+      responses:
+        "200":
+          description: Variables de diagnóstico
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerboseError"
+
+components:
+  securitySchemes:
+    queryKeyLegacy:
+      type: apiKey
+      in: query
+      name: client_access_param
+      description: Credencial enviada inseguramente por query string.
+    basicLegacy:
+      type: http
+      scheme: basic
+      description: Autenticación básica HTTP sin TLS obligatorio.
+
+  schemas:
+    AccountRecord:
+      type: object
+      properties:
+        account_id:
+          type: string
+        iban_synthetic:
+          type: string
+        balance:
+          type: number
+        internal_risk_score:
+          type: number
+        passphrase_hash:
+          type: string
+
+    TransactionItem:
+      type: object
+      properties:
+        transaction_id:
+          type: string
+        amount:
+          type: number
+        merchant_name:
+          type: string
+        session_digest:
+          type: string
+
+    CustomerProfile:
+      type: object
+      properties:
+        customer_id:
+          type: string
+        full_name:
+          type: string
+        email:
+          type: string
+        tax_identifier:
+          type: string
+        client_credential:
+          type: string
+        recovery_phrase:
+          type: string
+
+    VerboseError:
+      type: object
+      properties:
+        message:
+          type: string
+        stack_trace:
+          type: string
+        sql_query:
+          type: string
+        debug_info:
+          type: string

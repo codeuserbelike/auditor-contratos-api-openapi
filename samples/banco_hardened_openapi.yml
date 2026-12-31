@@ -1,0 +1,481 @@
+openapi: 3.1.0
+info:
+  title: Banco Andino Digital — Hardened Core Banking API
+  version: 2.0.0
+  description: >
+    Especificación sintética endurecida de referencia conforme a
+    OWASP API Security Top 10 (2023). Todos los dominios (.example) y esquemas
+    son 100% ficticios.
+  contact:
+    name: Arquitectura de Seguridad — Banco Andino Digital
+    email: appsec@banco-andino.example
+
+servers:
+  - url: https://api.banco-andino.example/v2
+    description: Producción endurecida con TLS 1.3 obligatorio
+
+security:
+  - bearerOAuth2:
+      - accounts:read
+
+x-cors-policy:
+  allow-origin: https://portal.banco-andino.example
+  allow-methods: GET,POST,PATCH,DELETE
+
+paths:
+  /accounts:
+    get:
+      summary: Listar cuentas bancarias del cliente autenticado
+      description: Devuelve cuentas filtradas por propiedad del sujeto autenticado con paginación acotada.
+      operationId: listAccountsV2
+      security:
+        - bearerOAuth2:
+            - accounts:read
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "200":
+          description: Página de cuentas del cliente autenticado
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                default: https://portal.banco-andino.example
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AccountSummary"
+                  next_cursor:
+                    type: string
+                    maxLength: 128
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+
+  /accounts/{account_id}:
+    get:
+      summary: Consultar detalle de cuenta bancaria propia
+      description: Verifica ownership (account owner == subject claim) antes de retornar el recurso.
+      operationId: getAccountByIdV2
+      security:
+        - bearerOAuth2:
+            - accounts:read
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: Detalle de cuenta verificada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSummary"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+
+  /accounts/{account_id}/statements:
+    get:
+      summary: Listar movimientos paginados de cuenta propia
+      description: Verifica ownership del titular y aplica paginación estricta por cursor y límite.
+      operationId: listStatementsV2
+      security:
+        - bearerOAuth2:
+            - statements:read
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Movimientos paginados
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TransactionSummary"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+
+  /transfers:
+    post:
+      summary: Crear transferencia interbancaria validada
+      description: Valida ownership de cuenta origen, montos máximos y esquema estricto sin campos extra.
+      operationId: createTransferV2
+      security:
+        - bearerOAuth2:
+            - transfers:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - source_account
+                - destination_account
+                - amount
+              properties:
+                source_account:
+                  type: string
+                  maxLength: 64
+                destination_account:
+                  type: string
+                  maxLength: 64
+                amount:
+                  type: number
+                  minimum: 0.01
+                  maximum: 50000
+                concept:
+                  type: string
+                  maxLength: 140
+      responses:
+        "201":
+          description: Transferencia aceptada
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+
+  /transfers/{transfer_id}:
+    get:
+      summary: Consultar estado de transferencia propia
+      description: Verifica ownership de la transferencia respecto al titular autenticado.
+      operationId: getTransferV2
+      security:
+        - bearerOAuth2:
+            - transfers:read
+      parameters:
+        - name: transfer_id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: Estado de transferencia
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+    delete:
+      summary: Cancelar transferencia (solo administrador autorizado)
+      description: Verifica ownership y requiere alcance explícito admin:transfers para cancelación operativa.
+      operationId: deleteTransferV2
+      security:
+        - bearerOAuth2:
+            - admin:transfers
+      parameters:
+        - name: transfer_id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "204":
+          description: Transferencia cancelada
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+
+  /customers/{id}/profile:
+    get:
+      summary: Consultar perfil público del cliente autenticado
+      description: Aplica verificación estricta de ownership sobre el identificador del cliente.
+      operationId: getCustomerProfileV2
+      security:
+        - bearerOAuth2:
+            - profile:read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: Perfil mínimo autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfilePublic"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+    patch:
+      summary: Actualizar atributos permitidos del perfil propio
+      description: Verifica ownership y bloquea mass assignment mediante additionalProperties false.
+      operationId: patchCustomerProfileV2
+      security:
+        - bearerOAuth2:
+            - profile:write
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                display_name:
+                  type: string
+                  maxLength: 100
+                contact_email:
+                  type: string
+                  maxLength: 160
+      responses:
+        "200":
+          description: Perfil actualizado
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+
+  /admin/users:
+    get:
+      summary: Listar usuarios con privilegios administrativos
+      description: Acceso restringido exclusivamente al alcance admin:users con paginación acotada.
+      operationId: listAdminUsersV2
+      security:
+        - bearerOAuth2:
+            - admin:users
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Lista paginada de administradores
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+    delete:
+      summary: Revocar usuario administrativo
+      description: Operación crítica protegida por alcance explícito admin:users.
+      operationId: deleteAdminUserV2
+      security:
+        - bearerOAuth2:
+            - admin:users
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "204":
+          description: Usuario revocado
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+        "500":
+          $ref: "#/components/responses/SafeInternalError"
+
+components:
+  securitySchemes:
+    bearerOAuth2:
+      type: oauth2
+      description: OAuth 2.1 con bearer credential y scopes granulares de mínimo privilegio.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.banco-andino.example/oauth/authorize
+          tokenUrl: https://auth.banco-andino.example/oauth/issue
+          scopes:
+            accounts:read: Lectura de cuentas propias
+            statements:read: Lectura de movimientos propios
+            transfers:read: Lectura de transferencias propias
+            transfers:write: Creación de transferencias
+            profile:read: Lectura de perfil propio
+            profile:write: Actualización de perfil propio
+            admin:users: Administración de usuarios
+            admin:transfers: Cancelación operativa de transferencias
+
+  responses:
+    UnauthorizedError:
+      description: No autenticado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SafeProblem"
+    ForbiddenError:
+      description: Acceso denegado por política de autorización
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SafeProblem"
+    RateLimitedError:
+      description: Límite de tasa excedido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SafeProblem"
+    SafeInternalError:
+      description: Error interno genérico sin detalles de implementación
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SafeProblem"
+
+  schemas:
+    AccountSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        account_id:
+          type: string
+          maxLength: 64
+        iban_synthetic:
+          type: string
+          maxLength: 34
+        currency:
+          type: string
+          maxLength: 3
+        balance:
+          type: number
+          minimum: 0
+          maximum: 100000000
+
+    TransactionSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        transaction_id:
+          type: string
+          maxLength: 64
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 1000000
+        merchant_name:
+          type: string
+          maxLength: 120
+
+    CustomerProfilePublic:
+      type: object
+      additionalProperties: false
+      properties:
+        customer_id:
+          type: string
+          maxLength: 64
+        display_name:
+          type: string
+          maxLength: 100
+        contact_email:
+          type: string
+          maxLength: 160
+
+    SafeProblem:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 120
+        correlation_id:
+          type: string
+          maxLength: 64

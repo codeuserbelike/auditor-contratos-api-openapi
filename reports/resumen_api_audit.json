@@ -1,0 +1,759 @@
+{
+  "benchmark": "Banco Andino Digital — Comparativa OWASP API Top 10 (2023)",
+  "ci_gate_threshold": 80,
+  "legacy": {
+    "source": "banco_legacy_openapi.yml",
+    "api_title": "Banco Andino Digital — Legacy Core Banking API",
+    "api_version": "1.0.0-legacy",
+    "openapi_version": "3.1.0",
+    "endpoint_count": 13,
+    "total_findings": 70,
+    "penalty_points": 422,
+    "security_score": 0,
+    "grade": "F",
+    "severity_counts": {
+      "CRITICAL": 16,
+      "HIGH": 22,
+      "MEDIUM": 6,
+      "LOW": 26
+    },
+    "owasp_counts": {
+      "API1": 6,
+      "API2": 16,
+      "API3": 7,
+      "API4": 17,
+      "API5": 3,
+      "API8": 18,
+      "API9": 3
+    },
+    "findings": [
+      {
+        "rule_id": "API2-GLOBAL-SEC",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "SPEC",
+        "path": "/",
+        "title": "Contrato sin política global de seguridad",
+        "detail": "No existe bloque 'security' global que proteja por defecto todas las operaciones.",
+        "remediation": "Definir 'security' global con OAuth 2.1 / bearer credential de mínimo privilegio."
+      },
+      {
+        "rule_id": "API2-QUERY-CRED",
+        "owasp_category": "API2",
+        "severity": "CRITICAL",
+        "method": "SPEC",
+        "path": "/components/securitySchemes/queryKeyLegacy",
+        "title": "Credencial transmitida por query string",
+        "detail": "El esquema 'queryKeyLegacy' expone credenciales en la URL (logs, proxies e historial).",
+        "remediation": "Migrar a encabezado Authorization con OAuth 2.1 / bearer credential."
+      },
+      {
+        "rule_id": "API2-BASIC-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "SPEC",
+        "path": "/components/securitySchemes/basicLegacy",
+        "title": "Uso de autenticación HTTP Basic",
+        "detail": "El esquema 'basicLegacy' usa autenticación básica sin scopes ni expiración granular.",
+        "remediation": "Reemplazar por OAuth 2.1 / OpenID Connect con scopes específicos."
+      },
+      {
+        "rule_id": "API8-INSECURE-HTTP",
+        "owasp_category": "API8",
+        "severity": "CRITICAL",
+        "method": "SPEC",
+        "path": "http://api.banco-andino.example/v1",
+        "title": "Servidor publicado sobre HTTP sin cifrado",
+        "detail": "La URL 'http://api.banco-andino.example/v1' permite tráfico en texto plano susceptible a interceptación MitM.",
+        "remediation": "Usar exclusivamente HTTPS con TLS 1.2/1.3 obligatorio y HSTS."
+      },
+      {
+        "rule_id": "API8-INSECURE-HTTP",
+        "owasp_category": "API8",
+        "severity": "CRITICAL",
+        "method": "SPEC",
+        "path": "http://beta.api.banco-andino.example/v0",
+        "title": "Servidor publicado sobre HTTP sin cifrado",
+        "detail": "La URL 'http://beta.api.banco-andino.example/v0' permite tráfico en texto plano susceptible a interceptación MitM.",
+        "remediation": "Usar exclusivamente HTTPS con TLS 1.2/1.3 obligatorio y HSTS."
+      },
+      {
+        "rule_id": "API8-CORS-WILDCARD",
+        "owasp_category": "API8",
+        "severity": "MEDIUM",
+        "method": "SPEC",
+        "path": "/x-cors-policy",
+        "title": "Política CORS comodín (*)",
+        "detail": "La cabecera Access-Control-Allow-Origin permite cualquier origen externo.",
+        "remediation": "Restringir orígenes permitidos a dominios explícitos de confianza."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/accounts",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API8-RESP-CORS-STAR",
+        "owasp_category": "API8",
+        "severity": "MEDIUM",
+        "method": "GET",
+        "path": "/accounts",
+        "title": "Cabecera CORS comodín en respuesta",
+        "detail": "La respuesta 200 define Access-Control-Allow-Origin con valor '*'.",
+        "remediation": "Especificar un origen exacto autorizado en la cabecera CORS."
+      },
+      {
+        "rule_id": "API8-VERBOSE-ERROR",
+        "owasp_category": "API8",
+        "severity": "MEDIUM",
+        "method": "GET",
+        "path": "/accounts",
+        "title": "Respuesta 500 con trazas internas verbosas",
+        "detail": "Campos de depuración expuestos: debug_info, sql_query, stack_trace.",
+        "remediation": "Retornar problema genérico con correlation_id sin stack traces ni SQL."
+      },
+      {
+        "rule_id": "API3-SENSITIVE-EXPOSURE",
+        "owasp_category": "API3",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/accounts",
+        "title": "Exposición de propiedades sensibles en respuesta",
+        "detail": "El esquema de salida incluye: internal_risk_score, passphrase_hash.",
+        "remediation": "Usar DTOs de salida con mínimo privilegio y remover campos internos sensibles."
+      },
+      {
+        "rule_id": "API4-NO-PAGINATION",
+        "owasp_category": "API4",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/accounts",
+        "title": "Colección GET sin paginación",
+        "detail": "La operación retorna un arreglo completo sin parámetros limit/page_size/cursor.",
+        "remediation": "Implementar paginación acotada (limit <= 50 o cursor opaco)."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/accounts",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/accounts",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API1-BOLA-GUARD",
+        "owasp_category": "API1",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/accounts/{account_id}",
+        "title": "Riesgo BOLA en identificador de objeto",
+        "detail": "La operación recibe un identificador directo sin security scopes o sin verificación de ownership documentada.",
+        "remediation": "Exigir scopes explícitos y validar en backend que el recurso pertenezca al sujeto autenticado."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/accounts/{account_id}",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API3-SENSITIVE-EXPOSURE",
+        "owasp_category": "API3",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/accounts/{account_id}",
+        "title": "Exposición de propiedades sensibles en respuesta",
+        "detail": "El esquema de salida incluye: internal_risk_score, passphrase_hash.",
+        "remediation": "Usar DTOs de salida con mínimo privilegio y remover campos internos sensibles."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/accounts/{account_id}",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/accounts/{account_id}",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API1-BOLA-GUARD",
+        "owasp_category": "API1",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/accounts/{account_id}/statements",
+        "title": "Riesgo BOLA en identificador de objeto",
+        "detail": "La operación recibe un identificador directo sin security scopes o sin verificación de ownership documentada.",
+        "remediation": "Exigir scopes explícitos y validar en backend que el recurso pertenezca al sujeto autenticado."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/accounts/{account_id}/statements",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API3-SENSITIVE-EXPOSURE",
+        "owasp_category": "API3",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/accounts/{account_id}/statements",
+        "title": "Exposición de propiedades sensibles en respuesta",
+        "detail": "El esquema de salida incluye: session_digest.",
+        "remediation": "Usar DTOs de salida con mínimo privilegio y remover campos internos sensibles."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/accounts/{account_id}/statements",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/accounts/{account_id}/statements",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "POST",
+        "path": "/transfers",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API3-MASS-ASSIGNMENT",
+        "owasp_category": "API3",
+        "severity": "HIGH",
+        "method": "POST",
+        "path": "/transfers",
+        "title": "Esquema de entrada permite propiedades adicionales",
+        "detail": "Falta 'additionalProperties: false', habilitando ataques de mass assignment.",
+        "remediation": "Declarar 'additionalProperties: false' y listar solo atributos permitidos."
+      },
+      {
+        "rule_id": "API4-UNBOUNDED-INPUT",
+        "owasp_category": "API4",
+        "severity": "MEDIUM",
+        "method": "POST",
+        "path": "/transfers",
+        "title": "Campos de entrada sin límites de tamaño o rango",
+        "detail": "Al menos un campo string carece de 'maxLength' o un número carece de 'maximum'.",
+        "remediation": "Definir cotas explícitas ('maxLength', 'minimum', 'maximum') en el contrato."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "POST",
+        "path": "/transfers",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "POST",
+        "path": "/transfers",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API1-BOLA-GUARD",
+        "owasp_category": "API1",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/transfers/{transfer_id}",
+        "title": "Riesgo BOLA en identificador de objeto",
+        "detail": "La operación recibe un identificador directo sin security scopes o sin verificación de ownership documentada.",
+        "remediation": "Exigir scopes explícitos y validar en backend que el recurso pertenezca al sujeto autenticado."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/transfers/{transfer_id}",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/transfers/{transfer_id}",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/transfers/{transfer_id}",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API1-BOLA-GUARD",
+        "owasp_category": "API1",
+        "severity": "CRITICAL",
+        "method": "DELETE",
+        "path": "/transfers/{transfer_id}",
+        "title": "Riesgo BOLA en identificador de objeto",
+        "detail": "La operación recibe un identificador directo sin security scopes o sin verificación de ownership documentada.",
+        "remediation": "Exigir scopes explícitos y validar en backend que el recurso pertenezca al sujeto autenticado."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "DELETE",
+        "path": "/transfers/{transfer_id}",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "DELETE",
+        "path": "/transfers/{transfer_id}",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API5-BFLA-ADMIN",
+        "owasp_category": "API5",
+        "severity": "CRITICAL",
+        "method": "DELETE",
+        "path": "/transfers/{transfer_id}",
+        "title": "Función privilegiada sin scope administrativo",
+        "detail": "Una operación DELETE o /admin/ carece de scope 'admin:*' explícito.",
+        "remediation": "Exigir scopes administrativos dedicados y verificación RBAC/ABAC en servidor."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "DELETE",
+        "path": "/transfers/{transfer_id}",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API1-BOLA-GUARD",
+        "owasp_category": "API1",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/customers/{id}/profile",
+        "title": "Riesgo BOLA en identificador de objeto",
+        "detail": "La operación recibe un identificador directo sin security scopes o sin verificación de ownership documentada.",
+        "remediation": "Exigir scopes explícitos y validar en backend que el recurso pertenezca al sujeto autenticado."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/customers/{id}/profile",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API3-SENSITIVE-EXPOSURE",
+        "owasp_category": "API3",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/customers/{id}/profile",
+        "title": "Exposición de propiedades sensibles en respuesta",
+        "detail": "El esquema de salida incluye: client_credential, recovery_phrase, tax_identifier.",
+        "remediation": "Usar DTOs de salida con mínimo privilegio y remover campos internos sensibles."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/customers/{id}/profile",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/customers/{id}/profile",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API1-BOLA-GUARD",
+        "owasp_category": "API1",
+        "severity": "CRITICAL",
+        "method": "PATCH",
+        "path": "/customers/{id}/profile",
+        "title": "Riesgo BOLA en identificador de objeto",
+        "detail": "La operación recibe un identificador directo sin security scopes o sin verificación de ownership documentada.",
+        "remediation": "Exigir scopes explícitos y validar en backend que el recurso pertenezca al sujeto autenticado."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "PATCH",
+        "path": "/customers/{id}/profile",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API3-MASS-ASSIGNMENT",
+        "owasp_category": "API3",
+        "severity": "HIGH",
+        "method": "PATCH",
+        "path": "/customers/{id}/profile",
+        "title": "Esquema de entrada permite propiedades adicionales",
+        "detail": "Falta 'additionalProperties: false', habilitando ataques de mass assignment.",
+        "remediation": "Declarar 'additionalProperties: false' y listar solo atributos permitidos."
+      },
+      {
+        "rule_id": "API4-UNBOUNDED-INPUT",
+        "owasp_category": "API4",
+        "severity": "MEDIUM",
+        "method": "PATCH",
+        "path": "/customers/{id}/profile",
+        "title": "Campos de entrada sin límites de tamaño o rango",
+        "detail": "Al menos un campo string carece de 'maxLength' o un número carece de 'maximum'.",
+        "remediation": "Definir cotas explícitas ('maxLength', 'minimum', 'maximum') en el contrato."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "PATCH",
+        "path": "/customers/{id}/profile",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "PATCH",
+        "path": "/customers/{id}/profile",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/admin/users",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/admin/users",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API5-BFLA-ADMIN",
+        "owasp_category": "API5",
+        "severity": "CRITICAL",
+        "method": "GET",
+        "path": "/admin/users",
+        "title": "Función privilegiada sin scope administrativo",
+        "detail": "Una operación DELETE o /admin/ carece de scope 'admin:*' explícito.",
+        "remediation": "Exigir scopes administrativos dedicados y verificación RBAC/ABAC en servidor."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/admin/users",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "DELETE",
+        "path": "/admin/users",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "DELETE",
+        "path": "/admin/users",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API5-BFLA-ADMIN",
+        "owasp_category": "API5",
+        "severity": "CRITICAL",
+        "method": "DELETE",
+        "path": "/admin/users",
+        "title": "Función privilegiada sin scope administrativo",
+        "detail": "Una operación DELETE o /admin/ carece de scope 'admin:*' explícito.",
+        "remediation": "Exigir scopes administrativos dedicados y verificación RBAC/ABAC en servidor."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "DELETE",
+        "path": "/admin/users",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/v0/accounts/export",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/v0/accounts/export",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/v0/accounts/export",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API9-SHADOW-INVENTORY",
+        "owasp_category": "API9",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/v0/accounts/export",
+        "title": "Endpoint obsoleto o shadow expuesto",
+        "detail": "La ruta '/v0/accounts/export' está marcada como deprecated dentro del contrato activo.",
+        "remediation": "Retirar del gateway público y mantener inventario versionado con fechas de sunset."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "POST",
+        "path": "/beta/loans/simulate",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API3-MASS-ASSIGNMENT",
+        "owasp_category": "API3",
+        "severity": "HIGH",
+        "method": "POST",
+        "path": "/beta/loans/simulate",
+        "title": "Esquema de entrada permite propiedades adicionales",
+        "detail": "Falta 'additionalProperties: false', habilitando ataques de mass assignment.",
+        "remediation": "Declarar 'additionalProperties: false' y listar solo atributos permitidos."
+      },
+      {
+        "rule_id": "API4-UNBOUNDED-INPUT",
+        "owasp_category": "API4",
+        "severity": "MEDIUM",
+        "method": "POST",
+        "path": "/beta/loans/simulate",
+        "title": "Campos de entrada sin límites de tamaño o rango",
+        "detail": "Al menos un campo string carece de 'maxLength' o un número carece de 'maximum'.",
+        "remediation": "Definir cotas explícitas ('maxLength', 'minimum', 'maximum') en el contrato."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "POST",
+        "path": "/beta/loans/simulate",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "POST",
+        "path": "/beta/loans/simulate",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API9-SHADOW-INVENTORY",
+        "owasp_category": "API9",
+        "severity": "HIGH",
+        "method": "POST",
+        "path": "/beta/loans/simulate",
+        "title": "Endpoint obsoleto o shadow expuesto",
+        "detail": "La ruta '/beta/loans/simulate' está marcada como deprecated dentro del contrato activo.",
+        "remediation": "Retirar del gateway público y mantener inventario versionado con fechas de sunset."
+      },
+      {
+        "rule_id": "API2-NO-AUTH",
+        "owasp_category": "API2",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/debug/health-config",
+        "title": "Operación sin esquema de autenticación",
+        "detail": "El endpoint no hereda ni define un bloque 'security' válido.",
+        "remediation": "Asociar el esquema OAuth 2.1 con scopes de mínimo privilegio."
+      },
+      {
+        "rule_id": "API4-NO-RATE-LIMIT",
+        "owasp_category": "API4",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/debug/health-config",
+        "title": "Falta respuesta 429 de límite de tasa",
+        "detail": "El contrato no documenta control de consumo excesivo (Too Many Requests).",
+        "remediation": "Definir respuesta HTTP 429 y políticas de cuotas por cliente."
+      },
+      {
+        "rule_id": "API8-MISSING-AUTH-RESP",
+        "owasp_category": "API8",
+        "severity": "LOW",
+        "method": "GET",
+        "path": "/debug/health-config",
+        "title": "Faltan respuestas estándar 401/403",
+        "detail": "El contrato no declara explícitamente respuestas de no autenticado (401) o prohibido (403).",
+        "remediation": "Estandarizar respuestas 401 y 403 en todas las operaciones protegidas."
+      },
+      {
+        "rule_id": "API9-SHADOW-INVENTORY",
+        "owasp_category": "API9",
+        "severity": "HIGH",
+        "method": "GET",
+        "path": "/debug/health-config",
+        "title": "Endpoint obsoleto o shadow expuesto",
+        "detail": "La ruta '/debug/health-config' está de entorno shadow/debug/beta dentro del contrato activo.",
+        "remediation": "Retirar del gateway público y mantener inventario versionado con fechas de sunset."
+      }
+    ]
+  },
+  "hardened": {
+    "source": "banco_hardened_openapi.yml",
+    "api_title": "Banco Andino Digital — Hardened Core Banking API",
+    "api_version": "2.0.0",
+    "openapi_version": "3.1.0",
+    "endpoint_count": 10,
+    "total_findings": 0,
+    "penalty_points": 0,
+    "security_score": 100,
+    "grade": "A",
+    "severity_counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0
+    },
+    "owasp_counts": {
+      "API1": 0,
+      "API2": 0,
+      "API3": 0,
+      "API4": 0,
+      "API5": 0,
+      "API8": 0,
+      "API9": 0
+    },
+    "findings": []
+  }
+}
